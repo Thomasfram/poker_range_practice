@@ -848,7 +848,7 @@ function highlightFlopAction(action) {
 }
 
 function sizingBtnHtml(label, amountBB) {
-    return `${label}<span class="sizing-bb">${fmtBB(amountBB)} bb</span>`;
+    return `${label}<span class="sizing-bb">${fmtBB(amountBB)} BB</span>`;
 }
 
 const SIZINGS = [25, 33, 50, 66];

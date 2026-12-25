@@ -8,17 +8,17 @@ const POSTFLOP_ORDER = ['SB', 'BB', 'LJ', 'HJ', 'CO', 'BTN'];
 
 // Anchors in % of the table box. Slot 0 is hero (bottom), then clockwise.
 const TABLE_SLOTS = [
-    { seat: [50, 83], bet: [50, 61.5], dealer: [31, 72] },
+    { seat: [50, 83], bet: [50, 63],   dealer: [31, 72] },
     { seat: [10, 62], bet: [27, 56],   dealer: [25, 70] },
-    { seat: [15, 24], bet: [29, 36],   dealer: [27, 24] },
+    { seat: [15, 24], bet: [25, 38.5], dealer: [27, 24] },
     { seat: [50, 13], bet: [50, 30.5], dealer: [37, 21] },
-    { seat: [85, 24], bet: [71, 36],   dealer: [73, 24] },
+    { seat: [85, 24], bet: [75, 38.5], dealer: [73, 24] },
     { seat: [90, 62], bet: [73, 56],   dealer: [75, 70] },
 ];
 
 // Narrow screens: the middle belongs to the board, so side bets stack between the two side seats.
 const TABLE_SLOTS_COMPACT = [
-    { seat: [50, 83], bet: [50, 62.5], dealer: [30, 73] },
+    { seat: [50, 83], bet: [50, 63.5], dealer: [30, 73] },
     { seat: [12, 63], bet: [17, 47.1], dealer: [28, 68] },
     { seat: [15, 24], bet: [17, 39.9], dealer: [33, 27] },
     { seat: [50, 13], bet: [50, 29],   dealer: [30, 21] },
@@ -29,8 +29,9 @@ const TABLE_SLOTS_COMPACT = [
 // Same breakpoint as the .pt mobile rules in style.css.
 const TABLE_COMPACT_QUERY = window.matchMedia('(max-width: 600px)');
 
-const TABLE_RED_SUITS = new Set(['♥', '♦']);
 const TABLE_SUITS = ['♠', '♥', '♦', '♣'];
+// Four-colour deck: spades black, hearts red, diamonds blue, clubs green (see .pt-card--* in style.css)
+const TABLE_SUIT_CLASS = { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' };
 
 const TABLE_ACTION_LABELS = {
     raise: 'Raise', '3bet': '3bet', allin: 'All-in', limp: 'Limp', call: 'Call', check: 'Check',
@@ -46,7 +47,7 @@ function roundBB(x) {
 }
 
 function fmtBB(x) {
-    return String(roundBB(x));
+    return String(roundBB(x)).replace('.', ',');
 }
 
 function potShare(pot, pct) {
@@ -186,13 +187,13 @@ function tableSeatBet(view, pos) {
 }
 
 function tableCardHtml(card, size, animDelay) {
-    const classes = ['pt-card', `pt-card--${size}`];
-    if (TABLE_RED_SUITS.has(card.suit)) classes.push('pt-card--red');
+    const classes = ['pt-card', `pt-card--${size}`, `pt-card--${TABLE_SUIT_CLASS[card.suit]}`];
     if (animDelay !== null) classes.push('pt-card--deal');
     const style = animDelay === null ? '' : ` style="animation-delay:${animDelay}s"`;
     const rank  = card.rank === 'T' ? '10' : card.rank;
     return `<div class="${classes.join(' ')}"${style}>`
-         + `<span class="pt-card-rank">${rank}</span><span class="pt-card-suit">${card.suit}</span></div>`;
+         + `<span class="pt-card-index"><span>${rank}</span><span>${card.suit}</span></span>`
+         + `<span class="pt-card-big">${rank}</span></div>`;
 }
 
 function tablePreflopLabel(view, pre) {
@@ -211,6 +212,8 @@ function tableSeatHtml(view, pos, slot, opts) {
     if (pos === view.villain) role = 'villain';
     if (pos === view.hero)    role = 'hero';
 
+    const faceUp = role === 'hero' || (role === 'villain' && Boolean(view.villainCards));
+
     let cards;
     if (role === 'hero') {
         cards = view.heroCards.map((c, i) => tableCardHtml(c, 'hero', opts.animate ? i * 0.1 : null)).join('');
@@ -227,14 +230,15 @@ function tableSeatHtml(view, pos, slot, opts) {
         ? `<span class="pt-role pt-role--${role}">${role === 'hero' ? 'Hero' : 'Villain'}</span>`
         : '';
     const classes = ['pt-seat', `pt-seat--${role}`];
+    if (faceUp) classes.push('pt-seat--shown');
     if (view.toAct === pos) classes.push('pt-seat--to-act');
     if (bet && bet.type === 'fold') classes.push('pt-seat--mucked');
 
     return `<div class="${classes.join(' ')}" style="left:${slot.seat[0]}%;top:${slot.seat[1]}%">`
-         + (cards ? `<div class="pt-seat-cards">${cards}</div>` : '')
+         + (cards ? `<div class="pt-seat-cards">${cards}</div>` : '<div class="pt-avatar"></div>')
          + `<div class="pt-pod">`
          +   `<div class="pt-pod-head"><span class="pt-pod-pos">${pos}</span>${badge}</div>`
-         +   `<div class="pt-pod-stack">${fmtBB(stack)} bb</div>`
+         +   `<div class="pt-pod-stack">${fmtBB(stack)} BB</div>`
          +   `<div class="pt-pod-pre pt-pod-pre--${pre.type}">${tablePreflopLabel(view, pre)}</div>`
          + `</div></div>`;
 }
@@ -247,12 +251,12 @@ function tableBetHtml(action, slot) {
     }
     const note = action.note ? `<span class="pt-bet-note">${action.note}</span>` : '';
     return `<div class="pt-bet pt-bet--chips" style="${style}">`
-         + `<span class="pt-chip"></span><strong>${fmtBB(action.amount)}</strong> bb${note}</div>`;
+         + `<span class="pt-chip"></span>${fmtBB(action.amount)} BB${note}</div>`;
 }
 
 function tableHistoryHtml(view) {
     const step = a => {
-        const amount = a.amount ? ` ${fmtBB(a.amount)}bb` : '';
+        const amount = a.amount ? ` ${fmtBB(a.amount)} BB` : '';
         const note   = a.note ? ` (${a.note})` : '';
         const strong = TABLE_AGGRESSIVE_ACTIONS.has(a.type) ? ' pt-hist-step--strong' : '';
         return `<span class="pt-hist-step${strong}"><b>${a.pos}</b> ${TABLE_ACTION_LABELS[a.type].toLowerCase()}${amount}${note}</span>`;
@@ -298,8 +302,9 @@ function renderPokerTable(view, opts = {}) {
 
     let html = '<div class="pt-felt"></div>'
              + '<div class="pt-center">'
-             +   `<div class="pt-pot"><span class="pt-chip"></span>Pot <strong>${fmtBB(view.preflop.pot)}</strong> bb</div>`
              +   `<div class="pt-board">${board}</div>`
+             +   '<div class="pt-pot"><span class="pt-chip"></span><span class="pt-chip pt-chip--alt"></span>'
+             +     `Pot : ${fmtBB(view.preflop.pot)} BB</div>`
              + '</div>';
 
     TABLE_SEATS.forEach((pos, idx) => {

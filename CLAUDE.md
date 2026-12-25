@@ -85,6 +85,7 @@ The flop guide shown in the UI (`FLOP_GUIDE_DATA` in `static/flop.js`) is the re
 2. **Eval mode** — cross-scenario quiz: randomly picks from multiple positions/stack depths and all available scenarios. Uses `/api/eval/*` routes.
 3. **Flop mode** (`flop.js`) — deals a concrete flop + hands, quizzes c-bet decision (size + bet/check) and BB defense. Uses `/api/flop/*` routes. Hero hands are always drawn from the preflop range that reaches the flop (`_flop_hero_range()` in `__init__.py`): open-raises only for the raiser, flat-calls only for BB, `raise` or `limp` for SB depending on the BvB scenario.
    The 6-max table (seats, stacks, preflop line, pot, bets) is rendered by `table.js`: `buildPreflop()` derives the preflop action and pot, `renderPokerTable()` draws it. Bet sizes in bb are display-only (`openSizeBB()`, `threeBetSizeBB()`, `isoRaiseSizeBB()`); the strategy modules reason in % of pot.
+   Cards use a four-colour deck with solid backgrounds (spades black, hearts red, diamonds blue, clubs green: `.pt-card--s/h/d/c` in `style.css`); amounts on the table are written the French way (`2,5 BB`).
 
 ### Session state
 
