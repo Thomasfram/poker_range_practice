@@ -305,7 +305,7 @@ def create_app() -> FastAPI:
         is_correct = user_bets == rec["should_bet"]
 
         if is_correct and user_bets and body.user_sizing is not None:
-            is_correct = abs(body.user_sizing - rec["correct_sizing"]) <= 8
+            is_correct = body.user_sizing == rec["correct_sizing"]
 
         return {
             "correct": is_correct,

@@ -81,3 +81,25 @@ def test_open_ended_draw_is_a_strong_draw():
 def test_one_ended_straight_draw_counts_as_gutshot(hole, board):
     assert _oesd_or_gutshot(cards(hole) + cards(board)) == (False, True)
     assert evaluate_hand(cards(hole), cards(board)) == HandStrength.DRAW_MEDIUM
+
+
+@pytest.mark.parametrize("board,correct,wrong", [
+    ("K♥ 8♥ 7♠", 33, 25),   # intermédiaire
+    ("K♥ 7♠ 2♣", 25, 33),   # très dry
+])
+def test_cbet_sizing_must_match_exactly(client, board, correct, wrong):
+    def answer(sizing):
+        res = client.post("/api/flop/check-cbet", json={
+            "hero_cards": [{"rank": "A", "suit": "♠"}, {"rank": "K", "suit": "♠"}],
+            "board_cards": [{"rank": c[0], "suit": c[1]} for c in board.split()],
+            "hero_position": "BTN", "villain_position": "BB", "stack_depth": 50,
+            "user_action": "bet", "user_sizing": sizing,
+        })
+        assert res.status_code == 200, res.text
+        return res.json()
+
+    assert answer(correct)["correct"] is True
+    rejected = answer(wrong)
+    assert rejected["correct"] is False
+    assert rejected["correct_sizing"] == correct
+
