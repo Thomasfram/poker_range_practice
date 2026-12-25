@@ -61,12 +61,14 @@ def classify_board_vs_sb(board: list[Card]) -> SbCategory:
         return SbCategory.RANGE_LOW_BOARD
     if r1 <= 9:
         return SbCategory.RANGE_NINE_EIGHT
-    if r1 >= 13:
-        dry = r2 >= 6 and (r2 - r3) >= 5
-        return SbCategory.AK_DRY if dry else SbCategory.AK_DRAWY
 
     broadway_count = sum(1 for v in vals if v >= 10)
-    return SbCategory.DOUBLE_BROADWAY if broadway_count >= 2 else SbCategory.QJT_HIGH
+    if broadway_count >= 2:
+        return SbCategory.DOUBLE_BROADWAY
+    if r1 >= 13:
+        dry = (r2 - r3) >= 5 and max_suit == 1
+        return SbCategory.AK_DRY if dry else SbCategory.AK_DRAWY
+    return SbCategory.QJT_HIGH
 
 
 def _sizing(cat: SbCategory) -> int:

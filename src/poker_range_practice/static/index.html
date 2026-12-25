@@ -298,46 +298,9 @@
                     </div>
                 </div>
 
-                <!-- ── Poker Table ── -->
-                <div class="poker-table-wrap">
-                    <div class="poker-table">
-
-                        <!-- Villain zone (top) -->
-                        <div class="player-zone villain-zone">
-                            <div class="player-label villain-label">
-                                <span class="player-badge villain-badge-sm">VILLAIN</span>
-                                <span class="player-pos" id="villain-pos-label">BTN</span>
-                            </div>
-                            <div class="hole-cards villain-cards" id="villain-cards">
-                                <div class="card card-back"></div>
-                                <div class="card card-back"></div>
-                            </div>
-                        </div>
-
-                        <!-- Community cards (center) -->
-                        <div class="community-zone">
-                            <div class="pot-label" id="flop-pot-label">Pot: 0bb</div>
-                            <div class="community-cards" id="community-cards">
-                                <div class="card community-card" id="flop-c1">?</div>
-                                <div class="card community-card" id="flop-c2">?</div>
-                                <div class="card community-card" id="flop-c3">?</div>
-                            </div>
-                        </div>
-
-                        <!-- Hero zone (bottom) -->
-                        <div class="player-zone hero-zone">
-                            <div class="hole-cards hero-cards" id="hero-cards">
-                                <div class="card hero-card" id="hero-card-1">A<span>♠</span></div>
-                                <div class="card hero-card" id="hero-card-2">K<span>♥</span></div>
-                            </div>
-                            <div class="player-label hero-label">
-                                <span class="player-badge hero-badge-sm">HERO</span>
-                                <span class="player-pos" id="hero-pos-label">BB</span>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
+                <!-- ── Poker Table (rendered by table.js) ── -->
+                <div class="pt-history" id="flop-history"></div>
+                <div class="pt" id="poker-table"></div>
 
                 <!-- Action buttons -->
                 <div class="flop-action-area">
@@ -358,6 +321,7 @@
     </div>
 
     <script src="app.js"></script>
+    <script src="table.js"></script>
     <script src="flop.js"></script>
 </body>
 

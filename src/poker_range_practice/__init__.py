@@ -102,6 +102,45 @@ _all_hands = generate_all_hands()
 _ALL_RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A']
 _ALL_SUITS = ['♠', '♥', '♦', '♣']
 
+# hero -> villains for which a c-bet strategy exists
+_CBET_SPOTS = {
+    "BTN": ("BB", "SB"),
+    "CO":  ("BB",),
+    "SB":  ("BB",),
+}
+_BB_DEFENSE_VILLAINS = ("BTN", "CO")
+
+# Open sub-actions that see a flop: an open shove never does.
+_OPEN_RAISE = ("in_range", "raise")
+
+
+def _pick_hand(position: str, action: str, stack_depth: str, current_range: dict) -> Hand:
+    """Quiz hand near a range boundary, drawn only from hands hero can hold in this scenario."""
+    pool = _range_manager.get_hand_pool(position, action, stack_depth) or _all_hands
+    return pick_boundary_hand(current_range, pool)
+
+
+def _flop_hands(position: str, action: str, stack_depth: str, sub_actions: tuple) -> list[str]:
+    """Hands of a preflop range that reach the flop through one of `sub_actions`."""
+    hands = _range_manager.get_hands(position, action, stack_depth, sub_actions)
+    if not hands:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Range introuvable : {position} / {action} / {stack_depth} ({', '.join(sub_actions)})",
+        )
+    return [str(h) for h in hands]
+
+
+def _flop_hero_range(hero: str, villain: str, scenario: Optional[str]) -> tuple[str, str, tuple]:
+    """(position, range action, sub-actions) of the single-raised or limped pot behind a flop spot."""
+    if hero == "BB" and villain in _BB_DEFENSE_VILLAINS:
+        return "BB", f"vs {villain}", ("call",)
+    if hero == "SB" and villain == "BB":
+        return "SB", "open", ("limp",) if scenario == "limp" else ("raise",)
+    if villain in _CBET_SPOTS.get(hero, ()):
+        return hero, "open", _OPEN_RAISE
+    raise HTTPException(status_code=400, detail=f"Situation {hero} vs {villain} non supportée")
+
 
 def _deal_concrete_hand(
     abstract: str,
@@ -198,7 +237,7 @@ def create_app() -> FastAPI:
         if current_range is None:
             raise HTTPException(status_code=400, detail="No active practice session")
 
-        hand = pick_boundary_hand(current_range, _all_hands)
+        hand = _pick_hand(config["position"], config["action"], config["stack_depth"], current_range)
         return {"hand": str(hand)}
 
     @app.post("/api/check-answer")
@@ -240,44 +279,15 @@ def create_app() -> FastAPI:
 
     @app.post("/api/flop/hero-hand")
     def get_flop_hero_hand(body: FlopHeroHandRequest):
-        stack_depth = f"{body.stackDepth}bb"
-
-        action = "open"
-        if body.hero == "BB":
-            if body.villain == "BTN":
-                action = "vs BTN"
-            elif body.villain == "CO":
-                action = "vs CO"
-            elif body.villain == "SB":
-                action = "vs sb_raise"
-        elif body.hero == "BTN":
-            if body.villain == "BB":
-                action = "vs BB"
-        elif body.hero == "SB":
-            action = "open_limp" if body.scenario == "limp" else "open"
-
-        current_range = _range_manager.get_range(body.hero, action, stack_depth)
-
-        valid_hands = []
-        if current_range:
-            valid_hands = [str(h) for h, act in current_range.items() if act != "fold"]
-
-        if not valid_hands:
-            valid_hands = [str(h) for h in _all_hands]
-
-        chosen_hand = random.choice(valid_hands)
-        return {"hand": chosen_hand, "action_used": action}
+        position, action, sub_actions = _flop_hero_range(body.hero, body.villain, body.scenario)
+        hands = _flop_hands(position, action, f"{body.stackDepth}bb", sub_actions)
+        return {"hand": random.choice(hands), "action_used": action}
 
     @app.post("/api/flop/check-cbet")
     def check_cbet(body: CheckCbetRequest):
-        supported = {
-            "BTN": ("BB", "SB"),
-            "CO":  ("BB",),
-            "SB":  ("BB",),
-        }
-        if body.hero_position not in supported:
+        if body.hero_position not in _CBET_SPOTS:
             raise HTTPException(status_code=400, detail=f"Position héro non supportée : {body.hero_position}")
-        if body.villain_position not in supported[body.hero_position]:
+        if body.villain_position not in _CBET_SPOTS[body.hero_position]:
             raise HTTPException(
                 status_code=400,
                 detail=f"Situation {body.hero_position} vs {body.villain_position} non supportée"
@@ -295,7 +305,7 @@ def create_app() -> FastAPI:
         is_correct = user_bets == rec["should_bet"]
 
         if is_correct and user_bets and body.user_sizing is not None:
-            is_correct = abs(body.user_sizing - rec["correct_sizing"]) <= 8
+            is_correct = body.user_sizing == rec["correct_sizing"]
 
         return {
             "correct": is_correct,
@@ -310,23 +320,14 @@ def create_app() -> FastAPI:
 
     @app.post("/api/flop/bb-deal")
     def bb_deal(body: BBDealRequest):
-        if body.villain_position not in ('BTN', 'CO'):
+        if body.villain_position not in _BB_DEFENSE_VILLAINS:
             raise HTTPException(status_code=400, detail="Villain doit être BTN ou CO")
 
         stack_str = f"{body.stack_depth}bb"
 
-        # BB's calling range
-        bb_action = f"vs {body.villain_position}"
-        bb_range = _range_manager.get_range('BB', bb_action, stack_str) or {}
-        valid_bb = [str(h) for h, act in bb_range.items() if act != 'fold']
-        if not valid_bb:
-            valid_bb = [str(h) for h in _all_hands]
-
-        # Villain's opening range
-        villain_range = _range_manager.get_range(body.villain_position, 'open', stack_str) or {}
-        valid_villain = [str(h) for h, act in villain_range.items() if act != 'fold']
-        if not valid_villain:
-            valid_villain = [str(h) for h in _all_hands]
+        # Single-raised pot: BB flat-called, villain open-raised (3bets and shoves never get here)
+        valid_bb = _flop_hands('BB', f"vs {body.villain_position}", stack_str, ("call",))
+        valid_villain = _flop_hands(body.villain_position, 'open', stack_str, _OPEN_RAISE)
 
         # Build and shuffle deck
         deck: list[tuple[str, str]] = [(r, s) for r in _ALL_RANKS for s in _ALL_SUITS]
@@ -412,7 +413,7 @@ def create_app() -> FastAPI:
 
     @app.post("/api/flop/bb-defense")
     def check_bb_defense(body: CheckBBDefenseRequest):
-        if body.villain_position not in ('BTN', 'CO'):
+        if body.villain_position not in _BB_DEFENSE_VILLAINS:
             raise HTTPException(status_code=400, detail=f"Villain non supporté: {body.villain_position}")
 
         hole  = [FlopCard(c.rank, c.suit) for c in body.hero_cards]
@@ -471,17 +472,7 @@ def create_app() -> FastAPI:
             combo['position'], scenario['action'], combo['stack_depth']
         ) or {}
 
-        hand = None
-        parent_open = scenario.get('parent_open')
-        if parent_open:
-            parent_pos, parent_action = parent_open
-            parent_range = _range_manager.get_range(parent_pos, parent_action, combo['stack_depth'])
-            if parent_range:
-                opened_hands = [h for h, act in parent_range.items() if act != 'fold']
-                if opened_hands:
-                    hand = pick_boundary_hand(scenario_range, opened_hands)
-        if hand is None:
-            hand = pick_boundary_hand(scenario_range, _all_hands)
+        hand = _pick_hand(combo['position'], scenario['action'], combo['stack_depth'], scenario_range)
 
         return {
             "hand": str(hand),

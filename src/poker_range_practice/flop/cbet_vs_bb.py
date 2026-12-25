@@ -51,22 +51,23 @@ def classify_board_vs_bb(board: list[Card]) -> BoardTexture:
     if r1 <= 7:
         return BoardTexture.DRAWY
 
-    low_connected    = r2 <= 7 and r3 <= 7 and (r2 - r3) <= 2
-    highly_connected = (r1 - r3) <= 4
+    span = r1 - r3
+    # Two cards within three ranks of each other ("connectivité moyenne" in the guide)
+    semi_connected = min(r1 - r2, r2 - r3) <= 3
 
     if is_monotone and r1 <= 11:
         return BoardTexture.DRAWY
     if r1 >= 13:
-        if has_flush_draw or is_monotone:
+        if has_flush_draw:
             return BoardTexture.INTERMEDIAIRE
-        return BoardTexture.EXTRA_DRY if (r2 >= 6 and (r2 - r3) >= 5) else BoardTexture.INTERMEDIAIRE
-    if r1 >= 8:
-        if not has_flush_draw and not low_connected:
-            return BoardTexture.EXTRA_DRY
-        if highly_connected or is_monotone:
-            return BoardTexture.DRAWY
-        return BoardTexture.INTERMEDIAIRE
-    return BoardTexture.DRAWY
+        return BoardTexture.EXTRA_DRY if (r2 >= 6 and (r2 - r3) >= 4) else BoardTexture.INTERMEDIAIRE
+
+    # 8 to Q high
+    if has_flush_draw:
+        return BoardTexture.DRAWY if (span <= 4 or is_monotone) else BoardTexture.INTERMEDIAIRE
+    if span <= 3:
+        return BoardTexture.DRAWY
+    return BoardTexture.INTERMEDIAIRE if semi_connected else BoardTexture.EXTRA_DRY
 
 
 def _sizing(texture: BoardTexture, stack_depth: int) -> int:

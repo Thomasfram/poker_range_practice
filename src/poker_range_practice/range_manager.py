@@ -7,35 +7,48 @@ from .poker_hands import parse_range_notation
 
 _POSITION_ORDER = ['LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']
 
+# SB completes and BB raises: the only "vs <later position>" spot where hero did not open-raise.
+_LIMPED_SPOTS = {('SB', 'vs BB')}
 
-def _action_label(position: str, action: str) -> str:
-    """Human-readable label for an action key, e.g. 'vs Open (BTN)' or 'vs 3bet (BB)'."""
-    if not action.startswith('vs '):
-        return action.replace('_', ' ').capitalize()
-    opponent = action[3:]  # e.g. "BTN", "SB limp"
-    if 'limp' in opponent.lower():
-        pos_part = opponent.split()[0]
-        return f"vs Limp ({pos_part})"
-    parent = _parent_open_range(position, action)
-    if parent is not None:
-        return f"vs 3bet ({opponent})"
-    return f"vs Open ({opponent})"
+# An open shove ends hero's decisions, so only these open sub-actions can face a 3bet.
+_OPEN_RAISE_ACTIONS = ('in_range', 'raise')
 
 
-def _parent_open_range(position: str, action: str) -> tuple[str, str] | None:
-    """Return (position, 'open') when this scenario requires hero to have already opened.
+def _prior_open_actions(position: str, action: str) -> tuple[str, ...] | None:
+    """Sub-actions of hero's own `open` range that lead to this scenario.
 
-    A scenario is a "hero opened first" situation when the villain acts AFTER the hero
-    in position order (e.g. CO/vs BTN: BTN is after CO, so CO opened).
+    None when hero has not acted yet (first in, or facing an open/limp from an earlier position).
     """
+    if (position, action) in _LIMPED_SPOTS:
+        return ('limp',)
     if not action.startswith('vs '):
         return None
     opponent = action[3:]
     if position not in _POSITION_ORDER or opponent not in _POSITION_ORDER:
         return None
     if _POSITION_ORDER.index(opponent) > _POSITION_ORDER.index(position):
-        return (position, 'open')
+        return _OPEN_RAISE_ACTIONS
     return None
+
+
+def _action_label(position: str, action: str) -> str:
+    """Human-readable label for an action key, e.g. 'vs Open (BTN)' or 'vs 3bet (BB)'."""
+    if not action.startswith('vs '):
+        return action.replace('_', ' ').capitalize()
+    opponent = action[3:]  # e.g. "BTN", "SB limp"
+    if (position, action) in _LIMPED_SPOTS:
+        return f"Limp, vs Raise ({opponent})"
+    if 'limp' in opponent.lower():
+        pos_part = opponent.split()[0]
+        return f"vs Limp ({pos_part})"
+    if _prior_open_actions(position, action) is not None:
+        return f"vs 3bet ({opponent})"
+    return f"vs Open ({opponent})"
+
+
+def _depth_value(stack_depth: str) -> int:
+    digits = ''.join(ch for ch in stack_depth if ch.isdigit())
+    return int(digits) if digits else 0
 
 
 class RangeManager:
@@ -99,13 +112,25 @@ class RangeManager:
         """Get list of available positions (excludes metadata keys starting with _)."""
         return [k for k in self.ranges.keys() if not k.startswith('_')]
 
+    def get_hands(self, position, action, stack_depth, sub_actions) -> list:
+        """Hands of a range whose action is one of `sub_actions`."""
+        current = self.get_range(position, action, stack_depth) or {}
+        return [hand for hand, act in current.items() if act in sub_actions]
+
+    def get_hand_pool(self, position, action, stack_depth) -> list | None:
+        """Hands hero can still hold when this scenario starts; None when any hand is possible."""
+        prior = _prior_open_actions(position, action)
+        if prior is None:
+            return None
+        return self.get_hands(position, 'open', stack_depth, prior) or None
+
     def get_eval_stack_depths(self, position: str) -> list[str]:
-        """All stack depths that have at least one scenario for this position."""
+        """All stack depths that have at least one scenario for this position, deepest first."""
         depths: set[str] = set()
         for stack_data in self.ranges.get(position, {}).values():
             if isinstance(stack_data, dict):
                 depths.update(stack_data.keys())
-        return sorted(depths)
+        return sorted(depths, key=_depth_value, reverse=True)
 
     def get_eval_scenarios(self, position: str, stack_depth: str) -> list[dict]:
         """All scenarios available for this position/stack depth in eval mode."""
@@ -114,15 +139,13 @@ class RangeManager:
         for action, stack_data in self.ranges.get(position, {}).items():
             if not isinstance(stack_data, dict) or stack_depth not in stack_data:
                 continue
-            parent = _parent_open_range(position, action)
             scenarios.append({
                 'action':            action,
                 'label':             labels.get(f'{position}/{action}', _action_label(position, action)),
                 'available_actions': self.get_available_range_actions(position, action, stack_depth),
-                'parent_open':       parent,  # (position, 'open') or None
             })
         return scenarios
-    
+
     def get_available_actions(self, position):
         """Get list of available actions for a position, with human-readable labels."""
         if position not in self.ranges:

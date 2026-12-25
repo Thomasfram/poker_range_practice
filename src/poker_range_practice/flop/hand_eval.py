@@ -70,9 +70,11 @@ def _oesd_or_gutshot(cards: list[Card]) -> tuple[bool, bool]:
             if len(window) != 4:
                 continue
             span = window[-1] - window[0]
-            if span == 3:
+            # A-high and wheel runs complete on one end only: 4 outs, same as a gutshot
+            one_ended = window[0] == 1 or window[-1] == 14
+            if span == 3 and not one_ended:
                 oesd = True
-            elif span == 4:
+            elif span in (3, 4):
                 gut = True
     return oesd, gut
 

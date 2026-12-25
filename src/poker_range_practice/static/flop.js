@@ -12,7 +12,6 @@ const STACK_DEPTHS = [
 
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 const SUITS = ['♠', '♥', '♦', '♣'];
-const RED_SUITS = new Set(['♥', '♦']);
 
 // All valid (hero, villain) flop situations
 const FLOP_EVAL_SITUATIONS = [
@@ -37,6 +36,9 @@ const flopPractice = {
     heroHand: [],
     villainHand: [],
     communityCards: [],
+    preflop: null,           // preflop line of the current hand (see buildPreflop)
+    flopActions: [],         // [{ pos, type, amount?, note? }] in the order they happened
+    villainRevealed: false,
     stats: { correct: 0, total: 0 },
 };
 
@@ -84,6 +86,22 @@ function initFlopConfig() {
     renderPositionButtons('villain-position-buttons', 'villain');
     renderStackDepthButtons();
     renderBvBScenarioButtons();
+    updateVillainChoices();
+}
+
+function villainsFor(hero) {
+    return [...new Set(FLOP_EVAL_SITUATIONS.filter(s => s.hero === hero).map(s => s.villain))];
+}
+
+function updateVillainChoices() {
+    const allowed = flopState.hero ? villainsFor(flopState.hero) : [];
+    if (!allowed.includes(flopState.villain)) {
+        flopState.villain = allowed.length === 1 ? allowed[0] : null;
+    }
+    document.querySelectorAll('#villain-position-buttons .position-btn').forEach(btn => {
+        btn.disabled = !allowed.includes(btn.dataset.position);
+        btn.classList.toggle('selected', btn.dataset.position === flopState.villain);
+    });
 }
 
 function renderBvBScenarioButtons() {
@@ -153,7 +171,7 @@ function selectPosition(role, position) {
     document.querySelectorAll(`#${id} .position-btn`).forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.position === position);
     });
-    validatePositionConflict();
+    if (role === 'hero') updateVillainChoices();
     updateBvBScenarioVisibility();
     updateFlopSummary();
     updateFlopStartBtn();
@@ -173,25 +191,10 @@ function selectStackDepth(sd) {
     updateFlopStartBtn();
 }
 
-function validatePositionConflict() {
-    ['hero-position-buttons', 'villain-position-buttons'].forEach(id => {
-        document.querySelectorAll(`#${id} .position-btn`).forEach(b => b.classList.remove('conflict'));
-    });
-    if (flopState.hero && flopState.villain && flopState.hero === flopState.villain) {
-        ['hero-position-buttons', 'villain-position-buttons'].forEach(id => {
-            document.querySelectorAll(`#${id} .position-btn.selected`).forEach(b => b.classList.add('conflict'));
-        });
-    }
-}
-
 function updateFlopSummary() {
     const el = document.getElementById('flop-summary-text');
     if (!el) return;
     const { hero, villain, stackDepth } = flopState;
-    if (hero && villain && hero === villain) {
-        el.innerHTML = `<span class="summary-error">⚠ Hero and Villain cannot be the same position.</span>`;
-        return;
-    }
     const parts = [];
     if (hero) parts.push(`<span class="summary-chip hero-chip">Hero: <strong>${hero}</strong></span>`);
     if (villain) parts.push(`<span class="summary-chip villain-chip">Villain: <strong>${villain}</strong></span>`);
@@ -211,7 +214,7 @@ function updateFlopStartBtn() {
     } else {
         const { hero, villain, stackDepth, scenario } = flopState;
         const needsScenario = hero === 'SB' && villain === 'BB';
-        btn.disabled = !hero || !villain || !stackDepth || hero === villain || (needsScenario && !scenario);
+        btn.disabled = !hero || !villain || !stackDepth || (needsScenario && !scenario);
     }
 }
 
@@ -395,9 +398,6 @@ async function dealFlopEvalHand() {
     // Store current combo for result tracking
     flopEval._currentCombo = { key: sitKey, hero: sit.hero, villain: sit.villain, stackDepth: depthVal, label: sit.label, sdLabel: sd.label };
 
-    // Update display
-    document.getElementById('hero-pos-label').textContent    = sit.hero;
-    document.getElementById('villain-pos-label').textContent = sit.villain;
     document.getElementById('flop-config-display').textContent = `${sit.hero} vs ${sit.villain} — ${sd.label}`;
 
     // Prominent context strip
@@ -641,14 +641,13 @@ function startFlopPractice(configScr, practiceScr) {
     const scenarioSuffix = flopState.scenario === 'limp' ? ' (Limp)' : flopState.scenario === 'raise' ? ' (Raise)' : '';
     document.getElementById('flop-config-display').textContent =
         `${hero} vs ${villain}${scenarioSuffix} — ${stackDepth.label}`;
-    document.getElementById('hero-pos-label').textContent = hero;
-    document.getElementById('villain-pos-label').textContent = villain;
 
     flopPractice.stats = { correct: 0, total: 0 };
     updateFlopStats();
 
     configScr.classList.remove('active');
     practiceScr.classList.add('active');
+    practiceScr.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     dealFlopHand();
 }
@@ -674,60 +673,90 @@ function shuffle(arr) {
     return a;
 }
 
+function renderFlopTable({ animate = false, reveal = false, toAct = true } = {}) {
+    renderPokerTable({
+        hero:         flopState.hero,
+        villain:      flopState.villain,
+        stack:        flopState.stackDepth.value,
+        preflop:      flopPractice.preflop,
+        heroCards:    flopPractice.heroHand,
+        villainCards: flopPractice.villainRevealed ? flopPractice.villainHand : null,
+        board:        flopPractice.communityCards,
+        flop:         flopPractice.flopActions,
+        toAct:        toAct ? flopState.hero : null,
+    }, { animate, reveal });
+}
+
+function showFlopError(message) {
+    const feedback = document.getElementById('flop-feedback');
+    feedback.className = 'feedback incorrect';
+    feedback.innerHTML = `<div class="feedback-title">Erreur : ${message}</div>`;
+    document.getElementById('flop-btn-group').innerHTML = '';
+    document.getElementById('flop-next-btn').style.display = 'block';
+}
+
+async function postJson(url, payload) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Erreur serveur');
+    return data;
+}
+
 async function dealFlopHand() {
     const { hero, villain, stackDepth } = flopState;
-    const isBBDefense = hero === 'BB';
 
     const feedback = document.getElementById('flop-feedback');
     const nextBtn  = document.getElementById('flop-next-btn');
     if (feedback) feedback.className = 'feedback hidden';
     if (nextBtn)  nextBtn.style.display = 'none';
-    document.getElementById('flop-pot-label').textContent = '';
 
     try {
-        if (isBBDefense) {
-            const res = await fetch('/api/flop/bb-deal', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ villain_position: villain, stack_depth: stackDepth.value }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || 'Erreur serveur');
+        const preflop = buildPreflop(hero, villain, stackDepth.value, flopState.scenario);
+        let heroHand, villainHand, board, flopActions;
 
-            flopPractice.heroHand        = data.bb_cards;
-            flopPractice.villainHand     = data.villain_cards;
-            flopPractice.communityCards  = data.flop_cards;
-
-            renderHeroCards();
-            renderCommunityCards();
-            renderVillainCardsFaceDown();
-            showBBVillainBet(data.villain_sizing, stackDepth.value);
-
+        if (hero === 'BB') {
+            const data = await postJson('/api/flop/bb-deal', { villain_position: villain, stack_depth: stackDepth.value });
+            heroHand    = data.bb_cards;
+            villainHand = data.villain_cards;
+            board       = data.flop_cards;
+            flopActions = [
+                { pos: hero, type: 'check' },
+                { pos: villain, type: 'bet', amount: potShare(preflop.pot, data.villain_sizing), note: `${data.villain_sizing}%` },
+            ];
         } else {
-            const res = await fetch('/api/flop/hero-hand', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ hero, villain, stackDepth: stackDepth.value, scenario: flopState.scenario }),
+            const data = await postJson('/api/flop/hero-hand', {
+                hero, villain, stackDepth: stackDepth.value, scenario: flopState.scenario,
             });
-            const data = await res.json();
-
             let deck = buildDeck();
-            flopPractice.heroHand = extractCardsForHand(data.hand, deck);
-            flopPractice.villainHand = [];
+            heroHand    = extractCardsForHand(data.hand, deck);
+            villainHand = [];
             deck = shuffle(deck);
             deck.shift(); deck.shift(); // skip villain slots
             deck.shift();               // burn
-            flopPractice.communityCards = [deck.shift(), deck.shift(), deck.shift()];
+            board = [deck.shift(), deck.shift(), deck.shift()];
+            // Out of position, villain checks to the preflop raiser; hero acts first otherwise.
+            flopActions = actsFirstPostflop(hero, villain) ? [] : [{ pos: villain, type: 'check' }];
+        }
 
-            renderHeroCards();
-            renderCommunityCards();
-            renderVillainCardsFaceDown();
+        Object.assign(flopPractice, {
+            heroHand, villainHand, communityCards: board, preflop, flopActions, villainRevealed: false,
+        });
+        renderFlopTable({ animate: true });
+
+        if (hero === 'BB') {
+            buildBBDefenseButtons();
+            document.getElementById('flop-situation').textContent = 'Fold, Call ou Check-Raise ?';
+        } else {
             buildActionButtons();
             document.getElementById('flop-situation').textContent = 'Bet ou Check ?';
         }
-
     } catch (error) {
         console.error("Erreur lors de la distribution du flop:", error);
+        showFlopError(error.message);
     }
 }
 
@@ -770,48 +799,6 @@ function extractCardsForHand(handStr, deck) {
     return [c1, c2];
 }
 
-// ─── Rendering ───────────────────────────────
-
-function cardRankDisplay(rank) {
-    return rank === 'T' ? '10' : rank;
-}
-
-function renderHeroCards() {
-    const cards = flopPractice.heroHand;
-    ['hero-card-1', 'hero-card-2'].forEach((id, idx) => {
-        const el = document.getElementById(id);
-        const card = cards[idx];
-        if (!el || !card) return;
-
-        const isRed = RED_SUITS.has(card.suit);
-        el.className = `card hero-card deal-anim${isRed ? ' red-suit' : ''}`;
-        el.style.animationDelay = `${idx * 0.1}s`;
-        el.style.color = isRed ? '#d32f2f' : '#111';
-        el.innerHTML = `
-            <span class="card-rank">${cardRankDisplay(card.rank)}</span>
-            <span class="card-suit-icon">${card.suit}</span>
-        `;
-    });
-}
-
-function renderCommunityCards() {
-    const cards = flopPractice.communityCards;
-    ['flop-c1', 'flop-c2', 'flop-c3'].forEach((id, idx) => {
-        const el = document.getElementById(id);
-        const card = cards[idx];
-        if (!el || !card) return;
-
-        const isRed = RED_SUITS.has(card.suit);
-        el.className = `card community-card revealed deal-anim`;
-        el.style.animationDelay = `${(idx + 2) * 0.1}s`;
-        el.style.color = isRed ? '#d32f2f' : '#111';
-        el.innerHTML = `
-            <span style="font-size:0.85rem;font-weight:800;line-height:1.1">${cardRankDisplay(card.rank)}</span>
-            <span style="font-size:1rem;line-height:1">${card.suit}</span>
-        `;
-    });
-}
-
 // ─── Action Buttons ───────────────────────────
 
 // State for current turn's pending action
@@ -825,16 +812,17 @@ function buildActionButtons() {
     group.innerHTML = '';
     flopTurn.pendingAction = null;
 
-    const betBtn = makeActionBtn('Bet', '#e67e22', () => selectCbetAction('bet'));
-    const checkBtn = makeActionBtn('Check', '#27ae60', () => selectCbetAction('check'));
+    const betBtn = makeActionBtn('Bet', '#e67e22', 'bet', () => selectCbetAction('bet'));
+    const checkBtn = makeActionBtn('Check', '#27ae60', 'check', () => selectCbetAction('check'));
     group.appendChild(betBtn);
     group.appendChild(checkBtn);
 }
 
-function makeActionBtn(label, color, onClick) {
+function makeActionBtn(label, color, action, onClick) {
     const btn = document.createElement('button');
     btn.className = 'flop-action-btn';
     btn.textContent = label;
+    btn.dataset.action = action;
     btn.style.backgroundColor = color;
     btn.addEventListener('click', onClick);
     return btn;
@@ -843,10 +831,7 @@ function makeActionBtn(label, color, onClick) {
 function selectCbetAction(action) {
     flopTurn.pendingAction = action;
 
-    // Highlight selected button
-    document.querySelectorAll('.flop-action-btn').forEach(btn => {
-        btn.style.opacity = btn.textContent.toLowerCase() === action ? '1' : '0.4';
-    });
+    highlightFlopAction(action);
 
     if (action === 'bet') {
         showSizingButtons();
@@ -854,6 +839,16 @@ function selectCbetAction(action) {
         // Check: submit immediately
         submitCbet('check', null);
     }
+}
+
+function highlightFlopAction(action) {
+    document.querySelectorAll('#flop-btn-group > .flop-action-btn').forEach(btn => {
+        btn.style.opacity = btn.dataset.action === action ? '1' : '0.4';
+    });
+}
+
+function sizingBtnHtml(label, amountBB) {
+    return `${label}<span class="sizing-bb">${fmtBB(amountBB)} bb</span>`;
 }
 
 const SIZINGS = [25, 33, 50, 66];
@@ -866,12 +861,11 @@ function showSizingButtons() {
 
     const row = document.createElement('div');
     row.className = 'sizing-row';
-    row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;';
 
     SIZINGS.forEach(pct => {
         const btn = document.createElement('button');
         btn.className = 'flop-action-btn sizing-btn';
-        btn.textContent = `${pct}%`;
+        btn.innerHTML = sizingBtnHtml(`${pct}%`, potShare(flopPractice.preflop.pot, pct));
         btn.style.cssText = 'background:#2980b9;min-width:70px;padding:8px 14px;font-size:0.9rem;';
         btn.addEventListener('click', () => submitCbet('bet', pct));
         row.appendChild(btn);
@@ -897,35 +891,16 @@ async function submitCbet(action, sizing) {
         scenario: flopState.scenario,
     };
 
-    const supported = { BTN: ['BB', 'SB'], CO: ['BB'], SB: ['BB'] };
-    if (!supported[hero] || !supported[hero].includes(villain)) {
-        document.getElementById('flop-feedback').className = 'feedback correct';
-        document.getElementById('flop-feedback').innerHTML = `
-            <div class="feedback-title">Situation non supportée</div>
-            <div class="feedback-detail">La stratégie Cbet est implémentée uniquement pour BTN/CO vs BB pour l'instant.</div>
-        `;
-        flopPractice.stats.total++;
-        updateFlopStats();
-        document.getElementById('flop-next-btn').style.display = 'block';
-        return;
-    }
-
     try {
-        const res = await fetch('/api/flop/check-cbet', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            throw new Error(data.detail || 'Erreur serveur');
-        }
+        const data = await postJson('/api/flop/check-cbet', payload);
+        flopPractice.flopActions.push(action === 'bet'
+            ? { pos: hero, type: 'bet', amount: potShare(flopPractice.preflop.pot, sizing), note: `${sizing}%` }
+            : { pos: hero, type: 'check' });
+        renderFlopTable({ toAct: false });
         showCbetFeedback(data, action, sizing);
     } catch (err) {
         console.error('check-cbet error:', err);
-        document.getElementById('flop-feedback').className = 'feedback incorrect';
-        document.getElementById('flop-feedback').innerHTML = `<div class="feedback-title">Erreur : ${err.message}</div>`;
-        document.getElementById('flop-next-btn').style.display = 'block';
+        showFlopError(err.message);
     }
 }
 
@@ -1021,44 +996,7 @@ function resetActionArea() {
     }
 }
 
-// ─── Villain Card Rendering ───────────────────
-
-function renderVillainCardsFaceDown() {
-    const container = document.getElementById('villain-cards');
-    if (!container) return;
-    container.innerHTML = `
-        <div class="card card-back"></div>
-        <div class="card card-back"></div>
-    `;
-}
-
-function revealVillainCards() {
-    const cards = flopPractice.villainHand;
-    if (!cards || cards.length < 2) return;
-    const container = document.getElementById('villain-cards');
-    const cardEls = container.querySelectorAll('.card');
-    cards.forEach((card, idx) => {
-        const el = cardEls[idx];
-        if (!el || !card) return;
-        const isRed = RED_SUITS.has(card.suit);
-        el.className = `card hero-card deal-anim${isRed ? ' red-suit' : ''}`;
-        el.style.animationDelay = `${idx * 0.1}s`;
-        el.style.color = isRed ? '#d32f2f' : '#111';
-        el.innerHTML = `
-            <span class="card-rank">${cardRankDisplay(card.rank)}</span>
-            <span class="card-suit-icon">${card.suit}</span>
-        `;
-    });
-}
-
 // ─── BB Defense Mode ─────────────────────────
-
-function showBBVillainBet(villainSizing, stackDepthValue) {
-    document.getElementById('flop-pot-label').textContent =
-        `Pot: ${stackDepthValue * 2}bb — Villain cbet ${villainSizing}% du pot`;
-    document.getElementById('flop-situation').textContent = 'Fold, Call ou Check-Raise ?';
-    buildBBDefenseButtons();
-}
 
 function buildBBDefenseButtons() {
     const group = document.getElementById('flop-btn-group');
@@ -1066,16 +1004,14 @@ function buildBBDefenseButtons() {
     group.innerHTML = '';
     flopTurn.pendingAction = null;
 
-    group.appendChild(makeActionBtn('Fold',         '#c0392b', () => selectBBDefenseAction('fold')));
-    group.appendChild(makeActionBtn('Call',         '#27ae60', () => selectBBDefenseAction('call')));
-    group.appendChild(makeActionBtn('Check-Raise',  '#8e44ad', () => selectBBDefenseAction('raise')));
+    group.appendChild(makeActionBtn('Fold',         '#c0392b', 'fold',  () => selectBBDefenseAction('fold')));
+    group.appendChild(makeActionBtn('Call',         '#27ae60', 'call',  () => selectBBDefenseAction('call')));
+    group.appendChild(makeActionBtn('Check-Raise',  '#8e44ad', 'raise', () => selectBBDefenseAction('raise')));
 }
 
 function selectBBDefenseAction(action) {
     flopTurn.pendingAction = action;
-    document.querySelectorAll('#flop-btn-group > .flop-action-btn').forEach(btn => {
-        btn.style.opacity = '0.4';
-    });
+    highlightFlopAction(action);
 
     if (action === 'raise') {
         showBBRaiseSizingButtons();
@@ -1086,6 +1022,11 @@ function selectBBDefenseAction(action) {
 
 const BB_RAISE_SIZINGS = [2.5, 2.75, 3, 3.5, 4, 5];
 
+function villainFlopBet() {
+    const bet = flopPractice.flopActions.find(a => a.pos === flopState.villain && a.type === 'bet');
+    return bet ? bet.amount : 0;
+}
+
 function showBBRaiseSizingButtons() {
     const group = document.getElementById('flop-btn-group');
     const old = group.querySelector('.sizing-row');
@@ -1093,12 +1034,11 @@ function showBBRaiseSizingButtons() {
 
     const row = document.createElement('div');
     row.className = 'sizing-row';
-    row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;';
 
     BB_RAISE_SIZINGS.forEach(mult => {
         const btn = document.createElement('button');
         btn.className = 'flop-action-btn sizing-btn';
-        btn.textContent = `${mult}x`;
+        btn.innerHTML = sizingBtnHtml(`${mult}x`, villainFlopBet() * mult);
         btn.style.cssText = 'background:#8e44ad;min-width:70px;padding:8px 14px;font-size:0.9rem;';
         btn.addEventListener('click', () => submitBBDefense('raise', mult));
         row.appendChild(btn);
@@ -1122,23 +1062,23 @@ async function submitBBDefense(action, sizing) {
     };
 
     try {
-        const res = await fetch('/api/flop/bb-defense', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'Erreur serveur');
+        const data = await postJson('/api/flop/bb-defense', payload);
 
-        revealVillainCards();
+        const heroPos = flopState.hero;
+        const stackLeft = stackDepth.value - flopPractice.preflop.invested[heroPos];
+        const heroAction = {
+            fold:  { pos: heroPos, type: 'fold' },
+            call:  { pos: heroPos, type: 'call', amount: villainFlopBet() },
+            raise: { pos: heroPos, type: 'raise', amount: Math.min(villainFlopBet() * sizing, stackLeft), note: `${sizing}x` },
+        }[action];
+        flopPractice.flopActions.push(heroAction);
+        flopPractice.villainRevealed = true;
+        renderFlopTable({ reveal: true, toAct: false });
         showBBDefenseFeedback(data, action, sizing);
 
     } catch (err) {
         console.error('bb-defense error:', err);
-        document.getElementById('flop-feedback').className = 'feedback incorrect';
-        document.getElementById('flop-feedback').innerHTML =
-            `<div class="feedback-title">Erreur : ${err.message}</div>`;
-        document.getElementById('flop-next-btn').style.display = 'block';
+        showFlopError(err.message);
     }
 }
 
@@ -1388,7 +1328,7 @@ FLOP_GUIDE_DATA['SB/BB'] = {
         },
         {
             label: 'Pairé', color: 'orange',
-            examples: 'T72r · K85p · 882s',
+            examples: 'TT2r · K88r · 882s',
             criteria: 'Flop pairé, toute hauteur',
             freq: '3/4 std', freqDeep: '1/2 des mains',
             size: 25,
