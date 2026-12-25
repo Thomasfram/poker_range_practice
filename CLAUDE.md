@@ -58,6 +58,8 @@ This is a **FastAPI** web app for practicing GTO poker ranges. The backend serve
 - `_scenario_labels` is a metadata key used for labeling scenarios in **eval mode**.
 - A range value can be a **string** (all listed hands map to `"in_range"`) or a **dict** (each key is an action label mapping to a range string).
 - `RangeManager.get_range()` always returns `{Hand: action_str}` regardless of which format is used.
+- Blind-vs-blind conventions: `SB/open` uses `raise` / `limp` / `raise_allin`; `SB/vs BB` is the **limped** pot where BB raises (hero limp-raises, limp-calls or folds); `BB/vs SB limp` uses `raise` / `check`; `BB/vs SB` is BB facing an SB open-raise (`3bet` / `call`).
+- `RangeManager.get_hand_pool()` restricts quiz hands to what hero can still hold: open-raised hands when facing a 3bet, limped hands in `SB/vs BB`.
 
 ### Flop sub-package (`flop/`)
 
@@ -68,7 +70,7 @@ Routing logic lives in [flop/strategy.py](src/poker_range_practice/flop/strategy
 | `cbet_vs_bb.py` | IP raiser (BTN/CO) c-bets vs BB |
 | `cbet_vs_sb.py` | BTN c-bets vs SB |
 | `cbet_bvb.py` | SB raises vs BB (BvB) |
-| `cbet_limp_sb.py` | SB limp-raises vs BB |
+| `cbet_limp_sb.py` | SB limps, BB checks (limped pot) |
 | `bb_defense.py` | BB defends vs IP c-bet |
 | `hand_eval.py` | `evaluate_hand()` → `HandStrength` enum; `Card` dataclass |
 
@@ -78,7 +80,8 @@ Board texture classification (`classify_board_vs_bb`) lives in `cbet_vs_bb.py` a
 
 1. **Range quiz** (`index.html` / `app.js`) — user picks position/action/stack, gets random hands, answers in/fold (or sub-actions for complex ranges). Session stored server-side via Starlette `SessionMiddleware`.
 2. **Eval mode** — cross-scenario quiz: randomly picks from multiple positions/stack depths and all available scenarios. Uses `/api/eval/*` routes.
-3. **Flop mode** (`flop.js`) — deals a concrete flop + hands, quizzes c-bet decision (size + bet/check) and BB defense. Uses `/api/flop/*` routes. Hero hands are always drawn from the appropriate preflop range.
+3. **Flop mode** (`flop.js`) — deals a concrete flop + hands, quizzes c-bet decision (size + bet/check) and BB defense. Uses `/api/flop/*` routes. Hero hands are always drawn from the preflop range that reaches the flop (`_flop_hero_range()` in `__init__.py`): open-raises only for the raiser, flat-calls only for BB, `raise` or `limp` for SB depending on the BvB scenario.
+   The 6-max table (seats, stacks, preflop line, pot, bets) is rendered by `table.js`: `buildPreflop()` derives the preflop action and pot, `renderPokerTable()` draws it. Bet sizes in bb are display-only (`OPEN_SIZE_BB` / `SB_OPEN_SIZE_BB`); the strategy modules reason in % of pot.
 
 ### Session state
 

@@ -171,7 +171,7 @@ async function refreshEvalDepths() {
             console.error('Error loading eval stack depths:', e);
         }
     }
-    evalAllDepths = [...depthSet].sort();
+    evalAllDepths = [...depthSet].sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
 
     // Remove depths no longer available
     for (const d of evalSelectedDepths) {
@@ -333,10 +333,19 @@ function getActionColor(action) {
     return ACTION_COLORS[action] || ACTION_COLORS[action.split('_')[0]] || ACTION_COLORS['default'];
 }
 
+const ACTION_LABELS = {
+    'in_range':    '✓ In Range',
+    'fold':        '✗ Fold',
+    'limp':        'Limp',
+    'raise_allin': 'All-in',
+};
+
 function getActionLabel(action) {
-    if (action === 'in_range') return '✓ In Range';
-    if (action === 'fold')     return '✗ Fold';
-    return action.charAt(0).toUpperCase() + action.slice(1).replace('_', ' ');
+    return ACTION_LABELS[action] || action.charAt(0).toUpperCase() + action.slice(1).replace('_', ' ');
+}
+
+function getActionName(action) {
+    return getActionLabel(action).replace(/^[✓✗] /, '');
 }
 
 function setupActionButtons() {
@@ -499,18 +508,18 @@ function showFeedback(data) {
         if (data.user_action === 'fold') {
             html += `<div class="feedback-detail">Correct fold.</div>`;
         } else {
-            html += `<div class="feedback-detail">Yes, it is ${data.user_action}.</div>`;
+            html += `<div class="feedback-detail">Yes, it is ${getActionName(data.user_action)}.</div>`;
         }
         if (data.bottom_of_range) {
-            html += `<div class="feedback-detail">Bottom of ${data.actual_action} range: <strong>${data.bottom_of_range}</strong></div>`;
+            html += `<div class="feedback-detail">Bottom of ${getActionName(data.actual_action)} range: <strong>${data.bottom_of_range}</strong></div>`;
         }
         feedbackDiv.innerHTML = html;
     } else {
         feedbackDiv.classList.add('incorrect');
         let html = '<div class="feedback-title">✗ INCORRECT</div>';
-        html += `<div class="feedback-detail">You picked: <strong>${data.user_action}</strong> — Actual: <strong>${data.actual_action}</strong></div>`;
+        html += `<div class="feedback-detail">You picked: <strong>${getActionName(data.user_action)}</strong> — Actual: <strong>${getActionName(data.actual_action)}</strong></div>`;
         if (data.bottom_of_range) {
-            html += `<div class="feedback-detail">Bottom of ${data.actual_action} range: <strong>${data.bottom_of_range}</strong></div>`;
+            html += `<div class="feedback-detail">Bottom of ${getActionName(data.actual_action)} range: <strong>${data.bottom_of_range}</strong></div>`;
         }
         if (data.closest_hand) {
             html += `<div class="feedback-detail">Closest hand in range: <strong>${data.closest_hand}</strong></div>`;

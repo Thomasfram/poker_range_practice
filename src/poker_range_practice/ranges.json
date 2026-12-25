@@ -24,9 +24,8 @@
     "BTN/vs HJ": "HJ open, vous êtes BTN",
     "BTN/vs LJ": "LJ open, vous êtes BTN",
     "BTN/vs SB": "Open BTN, SB vous 3bet",
-    "SB/open": "Folds jusqu'à vous en SB, vous ouvrez",
-    "SB/open_limp": "Folds jusqu'à vous en SB",
-    "SB/vs BB": "Open SB, BB vous 3bet",
+    "SB/open": "Folds jusqu'à vous en SB (raise, limp ou fold)",
+    "SB/vs BB": "Vous limpez en SB, BB relance",
     "SB/vs BTN": "BTN open, vous êtes SB",
     "SB/vs CO": "CO open, vous êtes SB",
     "SB/vs HJ": "HJ open, vous êtes SB",
@@ -35,9 +34,8 @@
     "BB/vs CO": "CO open, vous êtes BB",
     "BB/vs HJ": "HJ open, vous êtes BB",
     "BB/vs LJ": "LJ open, vous êtes BB",
-    "BB/vs SB": "SB open, vous êtes BB",
-    "BB/vs sb_limp": "SB a limp, vous êtes BB",
-    "BB/vs sb_raise": "SB open, vous êtes BB"
+    "BB/vs SB": "SB relance, vous êtes BB",
+    "BB/vs SB limp": "SB limp, vous êtes BB"
   },
   "HJ": {
     "open": {
@@ -769,37 +767,37 @@
     "open": {
       "100bb": {
         "raise": "99-QQ, A8s+, K9s+, QTs+, JTs, T9s, 74s-75s, 63s-64s, 52s-53s, ATo-AQo, KJo+, T9o, 98o, 87o",
-        "call": "KK+, 22-88, A2s-A7s, K2s-K8s, Q2s-Q9s, J2s-J9s, T2s-T8s, 92s+, 82s+, 76s, 72s-73s, 65s, 62s, 54s, 42s+, 32s, AKo, A2o-A9o, K2o-KTo, Q2o+, J4o+, T6o-T8o, 96o-97o, 85o-86o, 75o+, 65o, 54o"
+        "limp": "KK+, 22-88, A2s-A7s, K2s-K8s, Q2s-Q9s, J2s-J9s, T2s-T8s, 92s+, 82s+, 76s, 72s-73s, 65s, 62s, 54s, 42s+, 32s, AKo, A2o-A9o, K2o-KTo, Q2o+, J4o+, T6o-T8o, 96o-97o, 85o-86o, 75o+, 65o, 54o"
       },
       "50bb": {
         "raise": "KK+, 88-TT, A4s+, K7s+, Q9s+, J9s+, J2s-J3s, T8s+, T2s-T3s, 98s, 65s, 54s, A9o-AJo, KTo+, K5o-K6o, QJo, Q5o-Q6o",
-        "call": "JJ-QQ, 22-77, A2s-A3s, K2s-K6s, Q2s-Q8s, J4s-J8s, T4s-T7s, 92s-97s, 82s+, 73s+, 63s-64s, 52s-53s, 42s+, 32s, AQo+, A2o-A8o, K7o-K9o, K2o-K4o, Q7o-QTo, Q3o-Q4o, J5o+, T6o+, 96o+, 86o+, 76o, 65o, 54o"
+        "limp": "JJ-QQ, 22-77, A2s-A3s, K2s-K6s, Q2s-Q8s, J4s-J8s, T4s-T7s, 92s-97s, 82s+, 73s+, 63s-64s, 52s-53s, 42s+, 32s, AQo+, A2o-A8o, K7o-K9o, K2o-K4o, Q7o-QTo, Q3o-Q4o, J5o+, T6o+, 96o+, 86o+, 76o, 65o, 54o"
       },
       "25bb": {
         "raise": "88+, A9s+, KJs+, J2s-J5s, T2s-T5s, 92s-95s, 87s, 54s, A5o-A7o, K8o-K9o, Q8o-Q9o, J8o, T8o",
-        "call": "22-77, A2s-A8s, K2s-KTs, Q2s+, J6s+, T6s+, 96s+, 82s-86s, 73s+, 63s+, 52s-53s, 43s, A8o+, A2o-A4o, KTo+, K2o-K7o, QTo+, Q4o-Q7o, J9o+, J7o, T9o, T7o, 97o+, 86o+, 76o"
+        "limp": "22-77, A2s-A8s, K2s-KTs, Q2s+, J6s+, T6s+, 96s+, 82s-86s, 73s+, 63s+, 52s-53s, 43s, A8o+, A2o-A4o, KTo+, K2o-K7o, QTo+, Q4o-Q7o, J9o+, J7o, T9o, T7o, 97o+, 86o+, 76o"
       },
       "20bb": {
         "raise_allin": "22-55, A2o-A9o",
         "raise": "88+, ATs+, KJs+, J2s-J4s, T2s-T4s, 92s-94s, KJo+, K7o-K8o, Q7o-Q8o, J8o, T8o",
-        "call": "66-77, A2s-A9s, K2s-KTs, Q2s+, J5s+, T5s+, 95s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, ATo+, K9o-KTo, K2o-K6o, Q9o+, Q4o-Q6o, J9o+, J6o-J7o, T9o, T7o, 97o+, 87o, 76o"
+        "limp": "66-77, A2s-A9s, K2s-KTs, Q2s+, J5s+, T5s+, 95s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, ATo+, K9o-KTo, K2o-K6o, Q9o+, Q4o-Q6o, J9o+, J6o-J7o, T9o, T7o, 97o+, 87o, 76o"
       },
       "17bb": {
         "raise_allin": "22-99, A2s-AJs, K2s+, Q2s+, J3s+, T4s+, 94s+, 84s+, 74s+, 64s+, 54s, A2o+, K2o+, Q5o+, J7o+, T7o+, 97o+, 87o",
-        "call": "TT+, AQs+, J2s, T2s-T3s, 93s, 53s, 43s, Q3o-Q4o"
+        "limp": "TT+, AQs+, J2s, T2s-T3s, 93s, 53s, 43s, Q3o-Q4o"
       },
       "15bb": {
         "raise_allin": "22-66, A2s-A3s, K4s-K6s, Q4s-Q6s, J4s-J6s, T6s-T7s, 96s+, 86s+, 76s, 65s, A2o-AQo, K5o-KTo, Q6o",
         "raise": "77+, AJs+, KQs, T2s, 92s, K2o, Q3o, J6o",
-        "call": "A4s-ATs, K7s-KJs, K2s-K3s, Q7s+, Q2s-Q3s, J7s+, J2s-J3s, T8s+, T3s-T5s, 93s-95s, 84s-85s, 73s-75s, 63s-64s, 52s+, 43s, AKo, KJo+, K3o-K4o, Q7o+, Q4o-Q5o, J7o+, T7o+, 97o+, 87o"
+        "limp": "A4s-ATs, K7s-KJs, K2s-K3s, Q7s+, Q2s-Q3s, J7s+, J2s-J3s, T8s+, T3s-T5s, 93s-95s, 84s-85s, 73s-75s, 63s-64s, 52s+, 43s, AKo, KJo+, K3o-K4o, Q7o+, Q4o-Q5o, J7o+, T7o+, 97o+, 87o"
       },
       "12bb": {
         "raise_allin": "22-77, A2s-A8s, K2s-K8s, Q4s-Q8s, J4s-J8s, T5s-T8s, 95s+, 85s+, 75s+, 65s, A2o+, K4o+, Q6o+, J8o+, T8o+, 98o",
-        "call": "88+, A9s+, K9s+, Q9s+, Q2s-Q3s, J9s+, J2s-J3s, T9s, T2s-T4s, 93s-94s, 84s, 74s, 63s-64s, 53s+, 43s, K2o-K3o, Q3o-Q5o, J7o, T7o, 97o, 87o"
+        "limp": "88+, A9s+, K9s+, Q9s+, Q2s-Q3s, J9s+, J2s-J3s, T9s, T2s-T4s, 93s-94s, 84s, 74s, 63s-64s, 53s+, 43s, K2o-K3o, Q3o-Q5o, J7o, T7o, 97o, 87o"
       },
       "10bb": {
         "raise_allin": "22-99, A2s-AJs, K2s+, Q2s+, J3s+, T4s+, 94s+, 84s+, 74s+, 64s+, 54s, A2o+, K2o+, Q5o+, J7o+, T7o+, 97o+, 87o",
-        "call": "TT+, AQs+, J2s, T2s-T3s, 93s, 53s, 43s, Q3o-Q4o"
+        "limp": "TT+, AQs+, J2s, T2s-T3s, 93s, 53s, 43s, Q3o-Q4o"
       }
     },
     "vs BB": {
@@ -1183,41 +1181,41 @@
     },
     "vs SB limp": {
       "100bb": {
-        "3bet": "55+, A2s+, K8s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 82s, 75s+, 72s, 64s+, 62s, 53s+, 43s, A8o+, KJo+, Q2o-Q5o, J2o-J5o, T2o-T5o, 92o-95o",
+        "raise": "55+, A2s+, K8s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 82s, 75s+, 72s, 64s+, 62s, 53s+, 43s, A8o+, KJo+, Q2o-Q5o, J2o-J5o, T2o-T5o, 92o-95o",
         "check": "22-44, K2s-K7s, Q2s-Q7s, J2s-J7s, T2s-T7s, 92s-96s, 83s-85s, 73s-74s, 63s, 52s, 42s, 32s, A2o-A7o, K2o-KTo, Q6o+, J6o+, T6o+, 96o+, 82o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "50bb": {
-        "3bet": "55+, A2s+, K8s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 82s, 75s+, 72s, 64s+, 62s, 53s+, 43s, A8o+, KJo+, Q2o-Q5o, J2o-J5o, T2o-T5o, 92o-95o",
+        "raise": "55+, A2s+, K8s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 82s, 75s+, 72s, 64s+, 62s, 53s+, 43s, A8o+, KJo+, Q2o-Q5o, J2o-J5o, T2o-T5o, 92o-95o",
         "check": "22-44, K2s-K7s, Q2s-Q7s, J2s-J7s, T2s-T7s, 92s-96s, 83s-85s, 73s-74s, 63s, 52s, 42s, 32s, A2o-A7o, K2o-KTo, Q6o+, J6o+, T6o+, 96o+, 82o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "25bb": {
         "raise_allin": "22-66, A7o-A9o, A2o-A3o",
-        "3bet": "77+, A6s+, KTs+, JTs, 92s, 82s, 72s, 62s, ATo+, KQo, Q2o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
+        "raise": "77+, A6s+, KTs+, JTs, 92s, 82s, 72s, 62s, ATo+, KQo, Q2o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
         "check": "A2s-A5s, K2s-K9s, Q2s+, J2s-J9s, T2s+, 93s+, 83s+, 73s+, 63s+, 52s+, 42s+, 32s, A4o-A6o, K2o-KJo, Q3o+, J5o+, T6o+, 96o+, 86o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "20bb": {
         "raise_allin": "22-66, A2o-ATo",
-        "3bet": "77+, A8s+, KJs+, AJo+, KQo, Q2o, J2o-J3o, T2o-T5o, 92o-95o, 82o-85o",
+        "raise": "77+, A8s+, KJs+, AJo+, KQo, Q2o, J2o-J3o, T2o-T5o, 92o-95o, 82o-85o",
         "check": "A2s-A7s, K2s-KTs, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K2o-KJo, Q3o+, J4o+, T6o+, 96o+, 86o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "17bb": {
         "raise_allin": "22-55, A2s-A6s, A2o-A9o, K2o-K8o, Q2o-Q5o",
-        "3bet": "66+, A7s+, KTs+, ATo+, KJo+, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o, 72o-74o",
+        "raise": "66+, A7s+, KTs+, ATo+, KJo+, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o, 72o-74o",
         "check": "K2s-K9s, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K9o-KTo, Q6o+, J5o+, T6o+, 96o+, 86o+, 75o+, 62o+, 52o+, 42o+, 32o"
       },
       "15bb": {
         "raise_allin": "22-66, A2o-ATo, K2o-K3o, Q2o",
-        "3bet": "77+, A8s+, KTs+, AJo+, KJo+, Q3o-Q4o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
+        "raise": "77+, A8s+, KTs+, AJo+, KJo+, Q3o-Q4o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
         "check": "A2s-A7s, K2s-K9s, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K4o-KTo, Q5o+, J5o+, T6o+, 96o+, 86o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "12bb": {
         "raise_allin": "22-66, A2s-A7s, A2o-ATo, K2o-K4o, Q2o-Q3o",
-        "3bet": "77+, A8s+, KTs+, AJo+, KJo+, Q4o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
+        "raise": "77+, A8s+, KTs+, AJo+, KJo+, Q4o, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o",
         "check": "K2s-K9s, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K5o-KTo, Q5o+, J5o+, T6o+, 96o+, 86o+, 72o+, 62o+, 52o+, 42o+, 32o"
       },
       "10bb": {
         "raise_allin": "22-55, A2s-A6s, A2o-A9o, K2o-K8o, Q2o-Q5o",
-        "3bet": "66+, A7s+, KTs+, ATo+, KJo+, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o, 72o-74o",
+        "raise": "66+, A7s+, KTs+, ATo+, KJo+, J2o-J4o, T2o-T5o, 92o-95o, 82o-85o, 72o-74o",
         "check": "K2s-K9s, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K9o-KTo, Q6o+, J5o+, T6o+, 96o+, 86o+, 75o+, 62o+, 52o+, 42o+, 32o"
       }
     }
