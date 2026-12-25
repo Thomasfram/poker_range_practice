@@ -120,3 +120,14 @@ def test_quiz_endpoints_describe_the_preflop_spot(client):
         else:
             assert spot == {"kind": "vs_open", "villain": hand["scenario_action"][3:]}
 
+
+@pytest.mark.parametrize("path", ["/", "/app.js", "/table.js", "/flop.js", "/style.css"])
+def test_static_files_must_be_revalidated_by_the_browser(client, path):
+    first = client.get(path)
+    assert first.status_code == 200
+    assert first.headers["cache-control"] == "no-cache"
+
+    again = client.get(path, headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304
+    assert again.headers["cache-control"] == "no-cache"
+

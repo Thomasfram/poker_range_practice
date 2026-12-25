@@ -95,6 +95,19 @@ class CheckBBDefenseRequest(BaseModel):
     user_sizing: Optional[float] = None  # XR multiplier if raise
 
 
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files the browser must revalidate before reusing.
+
+    Without a Cache-Control header browsers guess a freshness lifetime and keep
+    running old JS/CSS next to a freshly loaded index.html.
+    """
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 _base_dir = Path(__file__).parent
 _range_manager = RangeManager(str(_base_dir / "ranges.json"))
 _all_hands = generate_all_hands()
@@ -525,7 +538,7 @@ def create_app() -> FastAPI:
         return {"range": result, "available_actions": available_actions}
 
     # Static files mounted last so API routes take precedence
-    app.mount("/", StaticFiles(directory=str(_base_dir / "static"), html=True), name="static")
+    app.mount("/", RevalidatedStaticFiles(directory=str(_base_dir / "static"), html=True), name="static")
 
     return app
 
