@@ -103,3 +103,20 @@ def test_cbet_sizing_must_match_exactly(client, board, correct, wrong):
     assert rejected["correct"] is False
     assert rejected["correct_sizing"] == correct
 
+
+def test_quiz_endpoints_describe_the_preflop_spot(client):
+    start = client.post("/api/start", json={"position": "SB", "action": "vs BB", "stack_depth": "100bb"})
+    assert start.status_code == 200
+    assert start.json()["spot"] == {"kind": "limp_vs_raise", "villain": "BB"}
+
+    client.post("/api/eval/start", json={"positions": ["BTN"], "stack_depths": ["100bb"]})
+    for _ in range(20):
+        hand = client.get("/api/eval/next-hand").json()
+        spot = hand["spot"]
+        if hand["scenario_action"] == "open":
+            assert spot == {"kind": "open", "villain": None}
+        elif hand["scenario_action"] in ("vs BB", "vs SB"):
+            assert spot == {"kind": "vs_3bet", "villain": hand["scenario_action"][3:]}
+        else:
+            assert spot == {"kind": "vs_open", "villain": hand["scenario_action"][3:]}
+

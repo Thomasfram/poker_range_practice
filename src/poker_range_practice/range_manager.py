@@ -31,19 +31,40 @@ def _prior_open_actions(position: str, action: str) -> tuple[str, ...] | None:
     return None
 
 
-def _action_label(position: str, action: str) -> str:
-    """Human-readable label for an action key, e.g. 'vs Open (BTN)' or 'vs 3bet (BB)'."""
+def describe_spot(position: str, action: str) -> dict:
+    """Preflop action in front of hero for a scenario key, as {'kind', 'villain'}.
+
+    kind is 'open' (folds to hero), 'vs_open' or 'vs_limp' (villain acted first),
+    'vs_3bet' (hero opened, villain re-raised) or 'limp_vs_raise' (hero limped, villain raised).
+    """
     if not action.startswith('vs '):
-        return action.replace('_', ' ').capitalize()
+        return {'kind': 'open', 'villain': None}
     opponent = action[3:]  # e.g. "BTN", "SB limp"
     if (position, action) in _LIMPED_SPOTS:
-        return f"Limp, vs Raise ({opponent})"
-    if 'limp' in opponent.lower():
-        pos_part = opponent.split()[0]
-        return f"vs Limp ({pos_part})"
-    if _prior_open_actions(position, action) is not None:
-        return f"vs 3bet ({opponent})"
-    return f"vs Open ({opponent})"
+        kind = 'limp_vs_raise'
+    elif 'limp' in opponent.lower():
+        kind = 'vs_limp'
+    elif _prior_open_actions(position, action) is not None:
+        kind = 'vs_3bet'
+    else:
+        kind = 'vs_open'
+    return {'kind': kind, 'villain': opponent.split()[0]}
+
+
+_SPOT_LABELS = {
+    'vs_open':       'vs Open ({})',
+    'vs_limp':       'vs Limp ({})',
+    'vs_3bet':       'vs 3bet ({})',
+    'limp_vs_raise': 'Limp, vs Raise ({})',
+}
+
+
+def _action_label(position: str, action: str) -> str:
+    """Human-readable label for an action key, e.g. 'vs Open (BTN)' or 'vs 3bet (BB)'."""
+    spot = describe_spot(position, action)
+    if spot['kind'] == 'open':
+        return action.replace('_', ' ').capitalize()
+    return _SPOT_LABELS[spot['kind']].format(spot['villain'])
 
 
 def _depth_value(stack_depth: str) -> int:

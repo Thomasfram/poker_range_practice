@@ -25,6 +25,11 @@ let evalResults = {};  // key -> { correct, total, label, position, action, stac
 let currentHand = null;
 let currentScenario = { action: null, label: null, position: null, stackDepth: null };
 
+// Table view of the current hand
+let currentSpot = { kind: 'open', villain: null };  // preflop action in front of hero
+let currentHeroCards = [];
+let currentAnswer = null;                           // hero's answer, once given
+
 // DOM elements
 const configScreen        = document.getElementById('config-screen');
 const practiceScreen      = document.getElementById('practice-screen');
@@ -33,7 +38,6 @@ const actionSelect        = document.getElementById('action');
 const stackDepthSelect    = document.getElementById('stack-depth');
 const actionFormGroup     = document.getElementById('action-form-group');
 const startBtn            = document.getElementById('start-btn');
-const currentHandDisplay  = document.getElementById('current-hand');
 const configDisplay       = document.getElementById('config-display');
 const evalContext    = document.getElementById('eval-context');
 const evalCtxPos     = document.getElementById('eval-ctx-pos');
@@ -295,12 +299,14 @@ async function startPractice() {
             configDisplay.textContent =
                 `${currentConfig.position} - ${actionLabel} - ${currentConfig.stackDepth} (${data.range_size} hands)`;
             currentConfig.availableActions = data.available_actions || ['in_range'];
+            currentSpot = data.spot;
             setupActionButtons();
         }
 
         if (data.success) {
             configScreen.classList.remove('active');
             practiceScreen.classList.add('active');
+            practiceScreen.scrollIntoView({ behavior: 'smooth', block: 'start' });
             if (evalMode) {
                 document.getElementById('eval-progress').classList.remove('hidden');
                 updateEvalProgress();
@@ -399,6 +405,7 @@ async function loadNextHand() {
                 stackDepth: data.stack_depth,
             };
             currentConfig.availableActions = data.available_actions;
+            currentSpot = data.spot;
 
             evalCtxPos.textContent   = data.position;
             evalCtxStack.textContent = data.stack_depth;
@@ -412,10 +419,35 @@ async function loadNextHand() {
             evalContext.classList.add('hidden');
             preflopQuestion.style.display = '';
         }
-        currentHandDisplay.textContent = currentHand;
+        currentHeroCards = tableCardsForHand(currentHand);
+        currentAnswer = null;
+        renderPreflopTable({ animate: true });
     } catch (e) {
         console.error('Error loading next hand:', e);
     }
+}
+
+function renderPreflopTable({ animate = false } = {}) {
+    const position = evalMode ? currentScenario.position : currentConfig.position;
+    const stack    = parseInt(evalMode ? currentScenario.stackDepth : currentConfig.stackDepth, 10);
+    // When calling is hero's only way to continue, villain has shoved.
+    const actions      = currentConfig.availableActions;
+    const villainAllIn = actions.length === 1 && actions[0] === 'call';
+
+    renderPokerTable({
+        street:       'preflop',
+        hero:         position,
+        villain:      currentSpot.villain,
+        stack,
+        preflop:      buildPreflopSpot(position, currentSpot, stack, villainAllIn),
+        heroCards:    currentHeroCards,
+        heroLabel:    currentHand,
+        villainCards: null,
+        board:        [],
+        flop:         [],
+        heroAnswer:   currentAnswer,
+        toAct:        currentAnswer ? null : position,
+    }, { animate, tableId: 'preflop-table', historyId: 'preflop-history' });
 }
 
 async function submitAnswer(action) {
@@ -449,6 +481,13 @@ async function submitAnswer(action) {
         if (data.correct) stats.correct++;
         updateStats();
         showFeedback(data);
+
+        currentAnswer = {
+            pos:   evalMode ? currentScenario.position : currentConfig.position,
+            type:  action === 'fold' ? 'fold' : 'answer',
+            label: getActionName(action),
+        };
+        renderPreflopTable();
 
         if (evalMode) {
             // Track per-range results

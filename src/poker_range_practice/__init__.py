@@ -19,7 +19,7 @@ from .poker_hands import (
     pick_boundary_hand,
     Hand,
 )
-from .range_manager import RangeManager
+from .range_manager import RangeManager, describe_spot
 from .flop import (
     Card as FlopCard,
     get_cbet_recommendation,
@@ -223,6 +223,7 @@ def create_app() -> FastAPI:
             "success": True,
             "range_size": len(current_range),
             "available_actions": range_actions,
+            "spot": describe_spot(body.position, body.action),
         }
 
     @app.get("/api/next-hand")
@@ -481,6 +482,7 @@ def create_app() -> FastAPI:
             "scenario_action":    scenario["action"],
             "scenario_label":     scenario["label"],
             "available_actions":  scenario["available_actions"],
+            "spot":               describe_spot(combo["position"], scenario["action"]),
         }
 
     @app.post("/api/eval/check-answer")
