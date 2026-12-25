@@ -59,8 +59,7 @@ h1 {
     display: block;
 }
 
-.config-card,
-.practice-card {
+.config-card {
     background: rgba(255, 255, 255, 0.95);
     border-radius: 20px;
     padding: 40px;
@@ -164,43 +163,6 @@ label {
     transform: translateY(0);
 }
 
-.config-display {
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-    color: white;
-    padding: 15px 20px;
-    border-radius: 10px;
-    margin-bottom: 30px;
-    text-align: center;
-    font-weight: 600;
-}
-
-.hand-display {
-    text-align: center;
-    margin: 40px 0;
-}
-
-.hand-label {
-    font-size: 1.2rem;
-    color: #666;
-    margin-bottom: 15px;
-}
-
-.hand-value {
-    font-size: 4rem;
-    font-weight: bold;
-    color: #1e3c72;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-    letter-spacing: 5px;
-}
-
-.question {
-    text-align: center;
-    font-size: 1.3rem;
-    color: #555;
-    margin-bottom: 30px;
-    font-weight: 500;
-}
-
 .button-group {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -290,10 +252,6 @@ label {
     font-size: 1rem;
 }
 
-.actions {
-    text-align: center;
-}
-
 @media (max-width: 600px) {
     h1 {
         font-size: 2rem;
@@ -304,13 +262,8 @@ label {
         gap: 10px;
     }
 
-    .config-card,
-    .practice-card {
+    .config-card {
         padding: 25px;
-    }
-
-    .hand-value {
-        font-size: 3rem;
     }
 
     .button-group {
@@ -558,8 +511,26 @@ label {
 }
 
 .pt-seat-cards {
+    position: relative;
     display: flex;
     gap: 3px;
+}
+
+.pt-hand-label {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 7px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #101a2e;
+    border: 1px solid #4d9bff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #ffd700;
+    white-space: nowrap;
 }
 
 .pt-pod {
@@ -623,6 +594,11 @@ label {
 
 .pt-pod-pre--raise {
     color: #ff9f43;
+}
+
+.pt-pod-pre--3bet,
+.pt-pod-pre--allin {
+    color: #ff7b6b;
 }
 
 .pt-pod-pre--call {
@@ -701,6 +677,7 @@ label {
 }
 
 .pt-bet--check,
+.pt-bet--answer,
 .pt-bet--fold {
     font-size: 0.62rem;
     font-weight: 800;
@@ -708,7 +685,8 @@ label {
     text-transform: uppercase;
 }
 
-.pt-bet--check {
+.pt-bet--check,
+.pt-bet--answer {
     background: rgba(255, 255, 255, 0.9);
     color: #1e3c72;
 }
@@ -835,6 +813,10 @@ label {
     .pt-pod {
         min-width: 60px;
         padding: 3px 6px 4px;
+    }
+
+    .pt-seat--live .pt-seat-cards {
+        display: none;
     }
 
     .flop-topbar {
@@ -1658,6 +1640,11 @@ label {
 
 .eval-context.hidden {
     display: none;
+}
+
+.flop-action-area .eval-context {
+    padding: 10px 20px;
+    margin-bottom: 14px;
 }
 
 .eval-ctx-row {

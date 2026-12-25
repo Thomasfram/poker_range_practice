@@ -81,9 +81,10 @@ The flop guide shown in the UI (`FLOP_GUIDE_DATA` in `static/flop.js`) is the re
 ### Practice modes (frontend ↔ API)
 
 1. **Range quiz** (`index.html` / `app.js`) — user picks position/action/stack, gets random hands, answers in/fold (or sub-actions for complex ranges). Session stored server-side via Starlette `SessionMiddleware`.
+   Both preflop modes show the hand on the same 6-max table as the flop quiz: the API returns a `spot` (`describe_spot()` in `range_manager.py`: `open`, `vs_open`, `vs_limp`, `vs_3bet` or `limp_vs_raise`, plus the villain), and `buildPreflopSpot()` in `table.js` turns it into seats, blinds and bets. A scenario whose only action is `call` is drawn as a villain shove.
 2. **Eval mode** — cross-scenario quiz: randomly picks from multiple positions/stack depths and all available scenarios. Uses `/api/eval/*` routes.
 3. **Flop mode** (`flop.js`) — deals a concrete flop + hands, quizzes c-bet decision (size + bet/check) and BB defense. Uses `/api/flop/*` routes. Hero hands are always drawn from the preflop range that reaches the flop (`_flop_hero_range()` in `__init__.py`): open-raises only for the raiser, flat-calls only for BB, `raise` or `limp` for SB depending on the BvB scenario.
-   The 6-max table (seats, stacks, preflop line, pot, bets) is rendered by `table.js`: `buildPreflop()` derives the preflop action and pot, `renderPokerTable()` draws it. Bet sizes in bb are display-only (`OPEN_SIZE_BB` / `SB_OPEN_SIZE_BB`); the strategy modules reason in % of pot.
+   The 6-max table (seats, stacks, preflop line, pot, bets) is rendered by `table.js`: `buildPreflop()` derives the preflop action and pot, `renderPokerTable()` draws it. Bet sizes in bb are display-only (`openSizeBB()`, `threeBetSizeBB()`, `isoRaiseSizeBB()`); the strategy modules reason in % of pot.
 
 ### Session state
 
