@@ -76,6 +76,8 @@ Routing logic lives in [flop/strategy.py](src/poker_range_practice/flop/strategy
 
 Board texture classification (`classify_board_vs_bb`) lives in `cbet_vs_bb.py` and is reused elsewhere; it returns one of `EXTRA_DRY / INTERMEDIAIRE / DRAWY`.
 
+The flop guide shown in the UI (`FLOP_GUIDE_DATA` in `static/flop.js`) is the reference for board categories: `tests/test_flop_guide.py` checks that the classifiers put every example board of the guide in the category it is listed under. Change the guide and the classifier together.
+
 ### Practice modes (frontend ↔ API)
 
 1. **Range quiz** (`index.html` / `app.js`) — user picks position/action/stack, gets random hands, answers in/fold (or sub-actions for complex ranges). Session stored server-side via Starlette `SessionMiddleware`.

@@ -1328,7 +1328,7 @@ FLOP_GUIDE_DATA['SB/BB'] = {
         },
         {
             label: 'Pairé', color: 'orange',
-            examples: 'T72r · K85p · 882s',
+            examples: 'TT2r · K88r · 882s',
             criteria: 'Flop pairé, toute hauteur',
             freq: '3/4 std', freqDeep: '1/2 des mains',
             size: 25,

@@ -64,7 +64,9 @@ def classify_board_bvb(board: list[Card]) -> BvBCategory:
         is_dry = r2 >= 6 and (r2 - r3) >= 5
         return BvBCategory.NUTS_ADVANTAGE if is_dry else BvBCategory.BROADWAY_CONNECTED_OR_LOW_DRY
     else:  # Q, J, T top card
-        return BvBCategory.BROADWAY_CONNECTED_OR_LOW_DRY if (r1 - r3) <= 4 else BvBCategory.BROADWAY_DRY_OR_DOUBLE
+        # Connected: all three inside one straight, or the two low cards touching or one-gapped (Q87)
+        connected = (r1 - r3) <= 4 or (r2 - r3) <= 2
+        return BvBCategory.BROADWAY_CONNECTED_OR_LOW_DRY if connected else BvBCategory.BROADWAY_DRY_OR_DOUBLE
 
 
 def _sizing(cat: BvBCategory) -> int:
